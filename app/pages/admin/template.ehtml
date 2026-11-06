@@ -4,6 +4,11 @@ import { Layout } from "#app/shared/templates/layout";
 import { StudioTabs } from "#app/shared/templates/studio-tabs";
 import { formatPrice, timeAgo } from "#app/shared/format";
 import { CourseStats, RecentSale, Totals, createCourse } from "./services";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent } from "@elements/ui/card";
+import { Progress } from "@elements/ui/progress";
+import { Table, TableHead, TableCell } from "@elements/ui/table";
 
 function onNewCourse() {
   redirect(createCourse());
@@ -21,7 +26,7 @@ function onNewCourse() {
           <p class="eyebrow">Studio</p>
           <h1>Good to see you, Iris</h1>
         </div>
-        <button class="is-primary" onclick={() => onNewCourse()}>New course</button>
+        <Button variant="primary" onclick={() => onNewCourse()}>New course</Button>
       </div>
 
       <StudioTabs active="overview" openQuestions={totals.openQuestions} />
@@ -53,56 +58,57 @@ function onNewCourse() {
         <div class="studio-split">
           <section class="stack">
             <h2>Courses</h2>
-            <div class="table-wrap">
+            <Table class="card" label="Courses">
               <table>
                 <thead>
                   <tr>
-                    <th>Course</th>
-                    <th class="num">Price</th>
-                    <th class="num">Lessons</th>
-                    <th class="num">Students</th>
-                    <th class="num">Revenue</th>
-                    <th>Avg completion</th>
-                    <th class="num">Finished</th>
+                    <TableHead>Course</TableHead>
+                    <TableHead align="end">Price</TableHead>
+                    <TableHead align="end">Lessons</TableHead>
+                    <TableHead align="end">Students</TableHead>
+                    <TableHead align="end">Revenue</TableHead>
+                    <TableHead>Avg completion</TableHead>
+                    <TableHead align="end">Finished</TableHead>
                   </tr>
                 </thead>
                 <tbody>
                   <tr e:for={c of courses}>
-                    <td>
+                    <TableCell>
                       <div class="cluster is-sm">
                         <a class="course-link" href={`/admin/courses/${c.id}`}>{c.title}</a>
-                        <span e:if={!c.published} class="pill is-warning">Draft</span>
+                        <Badge e:if={!c.published} variant="warning">Draft</Badge>
                       </div>
-                    </td>
-                    <td class="num">{formatPrice(c.priceCents)}</td>
-                    <td class="num">{c.lessonCount}</td>
-                    <td class="num">{c.students}</td>
-                    <td class="num">{formatPrice(c.revenueCents)}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell align="end">{formatPrice(c.priceCents)}</TableCell>
+                    <TableCell align="end">{c.lessonCount}</TableCell>
+                    <TableCell align="end">{c.students}</TableCell>
+                    <TableCell align="end">{formatPrice(c.revenueCents)}</TableCell>
+                    <TableCell>
                       <div class="completion row" title={`${c.avgCompletion}% of lessons finished on average`}>
-                        <progress max={100} value={c.avgCompletion}></progress>
+                        <Progress value={c.avgCompletion} attrs={{ "aria-label": `${c.title} average completion` }} />
                         <span>{c.avgCompletion}%</span>
                       </div>
-                    </td>
-                    <td class="num">{c.finished} of {c.students}</td>
+                    </TableCell>
+                    <TableCell align="end">{c.finished} of {c.students}</TableCell>
                   </tr>
                 </tbody>
               </table>
-            </div>
+            </Table>
           </section>
 
-          <section class="card">
-            <div class="card-head"><h2 class="text-lg">Recent sales</h2></div>
-            <div class="card-body stack">
-              <div e:for={s of sales} class="sale row">
-                <div class="sale-who">
-                  <strong>{s.studentName}</strong>
-                  <span class="truncate">{s.courseTitle} · {timeAgo(s.paidAt)}</span>
+          <section aria-label="Recent sales">
+            <Card title="Recent sales" level={2}>
+              <CardContent class="stack">
+                <div e:for={s of sales} class="sale row">
+                  <div class="sale-who">
+                    <strong>{s.studentName}</strong>
+                    <span class="truncate">{s.courseTitle} · {timeAgo(s.paidAt)}</span>
+                  </div>
+                  <strong>{formatPrice(s.amountCents)}</strong>
                 </div>
-                <strong>{formatPrice(s.amountCents)}</strong>
-              </div>
-              <p e:if={sales.length === 0} class="hint">No sales yet.</p>
-            </div>
+                <p e:if={sales.length === 0} class="hint">No sales yet.</p>
+              </CardContent>
+            </Card>
           </section>
         </div>
       </div>
