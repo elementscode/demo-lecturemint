@@ -2,6 +2,10 @@ import "./style.css";
 import { Layout } from "#app/shared/templates/layout";
 import { CourseDetail } from "#app/shared/services/catalog";
 import { formatPrice, formatRuntime, percent } from "#app/shared/format";
+import { Avatar } from "@elements/ui/avatar";
+import { Badge } from "@elements/ui/badge";
+import { Empty } from "@elements/ui/empty";
+import { Progress } from "@elements/ui/progress";
 
 <html lang="en" class="page-home" (courses: CourseDetail[])>
   <Layout title="Watercolor courses" active="courses">
@@ -15,7 +19,7 @@ import { formatPrice, formatRuntime, percent } from "#app/shared/format";
             Paint along at your own pace and ask questions under any lesson.
           </p>
           <div class="instructor-note row">
-            <span class="mono">IC</span>
+            <Avatar class="instructor-avatar" fallback="IC" />
             <span>Taught by Iris Calder, painter and teacher for twenty years.</span>
           </div>
         </div>
@@ -37,7 +41,7 @@ import { formatPrice, formatRuntime, percent } from "#app/shared/format";
               <div class="stack is-xs">
                 <strong>{c.title}</strong>
                 <div class="progress-line row">
-                  <progress max={100} value={percent(c.completedCount, c.lessonCount)}></progress>
+                  <Progress value={percent(c.completedCount, c.lessonCount)} attrs={{ "aria-label": `${c.title} progress` }} />
                   <span>{percent(c.completedCount, c.lessonCount)}%</span>
                 </div>
                 <span class="course-card-meta">{c.completedCount} of {c.lessonCount} lessons done</span>
@@ -57,7 +61,7 @@ import { formatPrice, formatRuntime, percent } from "#app/shared/format";
               <img class="course-card-cover" src={c.coverUrl} alt="" loading="lazy">
               <div class="card-body stack is-sm">
                 <div class="cluster is-sm">
-                  <span class="pill">{c.level}</span>
+                  <Badge variant="secondary">{c.level}</Badge>
                 </div>
                 <h3>{c.title}</h3>
                 <p class="line-clamp-2">{c.tagline}</p>
@@ -65,7 +69,7 @@ import { formatPrice, formatRuntime, percent } from "#app/shared/format";
               </div>
               <div class="card-foot row">
                 <div e:if={c.owned} class="progress-line row">
-                  <progress max={100} value={percent(c.completedCount, c.lessonCount)}></progress>
+                  <Progress value={percent(c.completedCount, c.lessonCount)} attrs={{ "aria-label": `${c.title} progress` }} />
                   <span>{percent(c.completedCount, c.lessonCount)}%</span>
                 </div>
                 <span e:else class="course-price">{formatPrice(c.priceCents)}</span>
@@ -74,7 +78,7 @@ import { formatPrice, formatRuntime, percent } from "#app/shared/format";
             </a>
           </div>
 
-          <p e:if={courses.length === 0} class="callout">New courses are being painted. Check back soon.</p>
+          <Empty e:if={courses.length === 0} variant="outline" description="New courses are being painted. Check back soon." />
         </section>
       </div>
     </div>
