@@ -107,7 +107,7 @@ function canDelete(item: Question, instructor: boolean): boolean {
 
       <form e:if={instructor && draft.open} class="thread-reply-form stack is-sm" onsubmit={() => onReplySubmit(view, question, draft)}>
         <Alert e:if={draft.error} variant="danger" description={draft.error} />
-        <Textarea value={draft.body} rows={2} placeholder={`Reply to ${question.userName}`} attrs={{ "aria-label": "Reply", focus: true }} required />
+        <Textarea value={draft.body} rows={2} placeholder={`Reply to ${question.userName}`} attrs={{ "aria-label": "Reply" }} autoFocus required />
         <div class="cluster is-sm">
           <Button type="submit" variant="primary" size="sm">Post reply</Button>
           <Button variant="ghost" size="sm" onclick={() => draft.open = false}>Cancel</Button>
