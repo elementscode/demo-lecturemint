@@ -3,6 +3,19 @@ import { File, redirect } from "@elements/app";
 import { Layout } from "#app/shared/templates/layout";
 import { CourseDetail } from "#app/shared/services/catalog";
 import { formatClock } from "#app/shared/format";
+import { Alert } from "@elements/ui/alert";
+import { AlertDialog, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@elements/ui/alert-dialog";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { ButtonGroup } from "@elements/ui/button-group";
+import { Card, CardContent, CardFooter } from "@elements/ui/card";
+import { Empty } from "@elements/ui/empty";
+import { Field } from "@elements/ui/field";
+import { Icon } from "@elements/ui/icon";
+import { Input } from "@elements/ui/input";
+import { NativeSelect } from "@elements/ui/native-select";
+import { Switch } from "@elements/ui/switch";
+import { Textarea } from "@elements/ui/textarea";
 import {
   CourseForm,
   EditorLesson,
@@ -21,10 +34,12 @@ interface EditorState {
   saving: boolean;
   saved: boolean;
   error: string;
+  confirming: boolean;
+  pending: EditorLesson | undefined;
 }
 
 interface CoverUpload {
-  file: File | undefined;
+  files: File[];
   busy: boolean;
   error: string;
 }
@@ -46,7 +61,7 @@ function onSave(state: EditorState, form: CourseForm) {
 }
 
 function onCoverSubmit(state: EditorState, cover: CoverUpload) {
-  if (!cover.file) {
+  if (!cover.files[0]) {
     return;
   }
 
@@ -54,8 +69,8 @@ function onCoverSubmit(state: EditorState, cover: CoverUpload) {
   cover.error = "";
 
   try {
-    state.course.coverUrl = uploadCover({ courseId: state.course.id, file: cover.file });
-    cover.file = undefined;
+    state.course.coverUrl = uploadCover({ courseId: state.course.id, file: cover.files[0] });
+    cover.files = [];
   } catch (err: any) {
     cover.error = err.message;
   }
@@ -71,9 +86,15 @@ function onMove(state: EditorState, lessonId: string, step: number) {
   state.lessons = moveLesson(state.course.id, lessonId, step);
 }
 
-function onDeleteLesson(state: EditorState, lesson: EditorLesson) {
-  if (confirm(`Delete "${lesson.title}"? Its questions and progress go with it.`)) {
-    state.lessons = deleteLesson(state.course.id, lesson.id);
+function onAskDelete(state: EditorState, lesson: EditorLesson) {
+  state.pending = lesson;
+  state.confirming = true;
+}
+
+function onDeleteLesson(state: EditorState) {
+  if (state.pending) {
+    state.lessons = deleteLesson(state.course.id, state.pending.id);
+    state.pending = undefined;
   }
 }
 
@@ -81,9 +102,9 @@ function onDeleteLesson(state: EditorState, lesson: EditorLesson) {
   initial: CourseDetail,
   initialForm: CourseForm,
   initialLessons: EditorLesson[],
-  private state: EditorState = { course: initial, lessons: initialLessons, saving: false, saved: false, error: "" },
+  private state: EditorState = { course: initial, lessons: initialLessons, saving: false, saved: false, error: "", confirming: false, pending: undefined },
   private form: CourseForm = initialForm,
-  private cover: CoverUpload = { file: undefined, busy: false, error: "" },
+  private cover: CoverUpload = { files: [], busy: false, error: "" },
 )>
   <Layout title={`Edit ${state.course.title}`} active="admin">
     <div class="page-shell">
@@ -93,70 +114,60 @@ function onDeleteLesson(state: EditorState, lesson: EditorLesson) {
           <h1>{state.course.title}</h1>
         </div>
         <div class="cluster">
-          <span e:if={state.course.published} class="pill is-success">Published</span>
-          <span e:else class="pill is-warning">Draft</span>
-          <a class="button is-ghost" href={`/courses/${state.course.slug}`}>View page</a>
+          <Badge e:if={state.course.published} variant="success">Published</Badge>
+          <Badge e:else variant="warning">Draft</Badge>
+          <Button variant="ghost" href={`/courses/${state.course.slug}`}>View page</Button>
         </div>
       </div>
 
       <div class="editor-grid">
         <div class="stack is-xl">
-          <form class="card" onsubmit={() => onSave(state, form)}>
-            <div class="card-head"><h2 class="text-lg">Details</h2></div>
-            <div class="card-body stack">
-              <p e:if={state.error} class="callout is-danger" role="alert">{state.error}</p>
+          <form onsubmit={() => onSave(state, form)}>
+            <Card title="Details" level={2}>
+              <CardContent class="stack">
+                <Alert e:if={state.error} variant="danger" description={state.error} />
 
-              <div class="field">
-                <label for="title">Title</label>
-                <input id="title" value={form.title} required>
-              </div>
+                <Field label="Title">
+                  <Input value={form.title} attrs={{ id: "title" }} required />
+                </Field>
 
-              <div class="field">
-                <label for="tagline">Tagline</label>
-                <input id="tagline" value={form.tagline} placeholder="One sentence on the catalog card">
-              </div>
+                <Field label="Tagline">
+                  <Input value={form.tagline} attrs={{ id: "tagline" }} placeholder="One sentence on the catalog card" />
+                </Field>
 
-              <div class="editor-pair">
-                <div class="field">
-                  <label for="slug">Url</label>
-                  <input id="slug" value={form.slug} autocapitalize="none" spellcheck={false}>
-                  <p class="hint">/courses/{form.slug || "…"}</p>
+                <div class="editor-pair">
+                  <Field label="Url" description={`/courses/${form.slug || "…"}`}>
+                    <Input value={form.slug} attrs={{ id: "slug", autocapitalize: "none", spellcheck: "false" }} />
+                  </Field>
+
+                  <Field label="Price (USD)">
+                    <Input value={form.price} attrs={{ id: "price", inputmode: "decimal" }} required />
+                  </Field>
                 </div>
 
-                <div class="field">
-                  <label for="price">Price (USD)</label>
-                  <input id="price" type="text" inputmode="decimal" value={form.price} required>
-                </div>
-              </div>
+                <Field label="Level">
+                  <NativeSelect value={form.level} block attrs={{ id: "level" }} options={LEVELS.map((name) => ({ value: name, label: name }))} />
+                </Field>
 
-              <div class="field">
-                <label for="level">Level</label>
-                <select id="level" value={form.level}>
-                  <option e:for={level of LEVELS.map((name) => ({ id: name, name }))} value={level.name}>{level.name}</option>
-                </select>
-              </div>
+                <Field label="Description" description="Markdown: **bold**, *italic*, lists and headings.">
+                  <Textarea value={form.description} class="is-tall" rows={9} autosize={false} attrs={{ id: "description" }} />
+                </Field>
 
-              <div class="field">
-                <label for="description">Description</label>
-                <textarea id="description" class="is-tall" value={form.description}></textarea>
-                <p class="hint">Markdown: **bold**, *italic*, lists and headings.</p>
-              </div>
-
-              <label class="editor-toggle">
-                <input type="checkbox" checked={form.published}>
-                Published in the catalog
-              </label>
-            </div>
-            <div class="card-foot cluster">
-              <button type="submit" class={["is-primary", state.saving && "is-loading"]} disabled={state.saving}>Save changes</button>
-              <span e:if={state.saved} class="editor-saved">Saved</span>
-            </div>
+                <Field orientation="horizontal" label="Published in the catalog" reserveError={false}>
+                  <Switch checked={form.published} />
+                </Field>
+              </CardContent>
+              <CardFooter>
+                <Button type="submit" variant="primary" loading={state.saving}>Save changes</Button>
+                <span e:if={state.saved} class="editor-saved">Saved</span>
+              </CardFooter>
+            </Card>
           </form>
 
           <section class="stack">
             <div class="editor-section-head row">
               <h2>Lessons</h2>
-              <button onclick={() => onAddLesson(state.course.id)}>Add lesson</button>
+              <Button onclick={() => onAddLesson(state.course.id)}>Add lesson</Button>
             </div>
 
             <div e:if={state.lessons.length > 0} class="editor-lessons">
@@ -164,30 +175,41 @@ function onDeleteLesson(state: EditorState, lesson: EditorLesson) {
                 <span class="editor-lesson-num">{lesson.position}</span>
                 <a href={`/admin/lessons/${lesson.id}`}>{lesson.title}</a>
                 <span class="editor-lesson-meta">{lesson.hasVideo ? formatClock(lesson.durationSeconds) : "No video"}</span>
-                <div class="button-group">
-                  <button class="is-sm is-icon" aria-label="Move up" disabled={lesson.position === 1} onclick={() => onMove(state, lesson.id, -1)}>↑</button>
-                  <button class="is-sm is-icon" aria-label="Move down" disabled={lesson.position === state.lessons.length} onclick={() => onMove(state, lesson.id, 1)}>↓</button>
-                  <button class="is-sm is-icon is-danger" aria-label="Delete lesson" onclick={() => onDeleteLesson(state, lesson)}>×</button>
-                </div>
+                <ButtonGroup label={`Lesson ${lesson.position}`}>
+                  <Button size="xs" icon label="Move up" disabled={lesson.position === 1} onclick={() => onMove(state, lesson.id, -1)}><Icon name="arrow-up" /></Button>
+                  <Button size="xs" icon label="Move down" disabled={lesson.position === state.lessons.length} onclick={() => onMove(state, lesson.id, 1)}><Icon name="arrow-down" /></Button>
+                  <Button size="xs" icon label="Delete lesson…" onclick={() => onAskDelete(state, lesson)}><Icon name="x" /></Button>
+                </ButtonGroup>
               </div>
             </div>
-            <p e:else class="callout">No lessons yet. Add the first one to start filming.</p>
+            <Empty e:else variant="outline" description="No lessons yet. Add the first one to start filming." />
+
+            <AlertDialog open={state.confirming}
+                         size="sm"
+                         title={`Delete "${state.pending?.title ?? ""}"?`}
+                         description="Its questions and progress go with it.">
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction variant="danger" onclick={() => onDeleteLesson(state)}>Delete</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialog>
           </section>
         </div>
 
-        <aside class="card">
-          <div class="card-head"><h2 class="text-lg">Cover</h2></div>
-          <div class="card-body stack">
-            <img e:if={state.course.coverUrl} class="editor-cover" src={state.course.coverUrl} alt="Course cover">
-            <div e:else class="editor-cover"></div>
+        <aside>
+          <Card title="Cover" level={2}>
+            <CardContent class="stack">
+              <img e:if={state.course.coverUrl} class="editor-cover" src={state.course.coverUrl} alt="Course cover">
+              <div e:else class="editor-cover"></div>
 
-            <form class="stack is-sm" onsubmit={() => onCoverSubmit(state, cover)}>
-              <p e:if={cover.error} class="callout is-danger">{cover.error}</p>
-              <input type="file" accept="image/jpeg,image/png,image/webp" value={cover.file} aria-label="Cover image">
-              <button type="submit" class={[cover.busy && "is-loading"]} disabled={!cover.file || cover.busy}>Upload cover</button>
-              <p class="hint">A landscape image, about 1600 × 1000.</p>
-            </form>
-          </div>
+              <form class="stack is-sm" onsubmit={() => onCoverSubmit(state, cover)}>
+                <Alert e:if={cover.error} variant="danger" description={cover.error} />
+                <Input type="file" files={cover.files} attrs={{ accept: "image/jpeg,image/png,image/webp", "aria-label": "Cover image" }} />
+                <Button type="submit" loading={cover.busy} disabled={!cover.files[0]}>Upload cover</Button>
+                <p class="hint">A landscape image, about 1600 × 1000.</p>
+              </form>
+            </CardContent>
+          </Card>
         </aside>
       </div>
     </div>

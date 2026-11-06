@@ -31,7 +31,7 @@
   object-fit: cover;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  border: 6px solid var(--bg-panel);
+  border: 6px solid var(--surface-bg);
 }
 
 .catalog-art img:nth-child(1) {
