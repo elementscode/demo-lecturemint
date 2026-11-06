@@ -6,6 +6,15 @@ import { CourseDetail, LessonFull, LessonItem } from "#app/shared/services/catal
 import { Question, MAX_QUESTION } from "#app/shared/services/questions";
 import { formatClock, percent } from "#app/shared/format";
 import { setComplete } from "./services";
+import { Alert } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
+import { Breadcrumb } from "@elements/ui/breadcrumb";
+import { Button } from "@elements/ui/button";
+import { Card, CardHeader, CardTitle } from "@elements/ui/card";
+import { Empty } from "@elements/ui/empty";
+import { Icon } from "@elements/ui/icon";
+import { Progress } from "@elements/ui/progress";
+import { Textarea } from "@elements/ui/textarea";
 
 interface LessonState {
   lessons: LessonItem[];
@@ -100,13 +109,8 @@ function repliesTo(view: LiveView<Question>, questionId: string): Question[] {
       <div class="lesson-layout">
         <div class="stack is-xl">
           <div class="stack">
-            <nav class="lesson-crumbs cluster" aria-label="Breadcrumb">
-              <a href="/">Courses</a>
-              <span aria-hidden="true">/</span>
-              <a href={`/courses/${course.slug}`}>{course.title}</a>
-              <span aria-hidden="true">/</span>
-              <span>Lesson {lesson.position}</span>
-            </nav>
+            <Breadcrumb separatorText="/"
+                        items={[{ label: "Courses", href: "/" }, { label: course.title, href: `/courses/${course.slug}` }, { label: `Lesson ${lesson.position}` }]} />
 
             <video e:if={lesson.videoUrl}
                    class="lesson-video"
@@ -124,15 +128,15 @@ function repliesTo(view: LiveView<Question>, questionId: string): Question[] {
                 <h1>{lesson.title}</h1>
               </div>
 
-              <button class={["lesson-done-button", isDone(state, lesson.id) && "is-done", state.saving && "is-loading"]}
-                      disabled={state.saving}
+              <Button class={isDone(state, lesson.id) ? "lesson-done-button is-done" : "lesson-done-button"}
+                      loading={state.saving}
                       onclick={() => onToggleComplete(state, lesson.id, !isDone(state, lesson.id))}>
-                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <Icon name="check" />
                 {isDone(state, lesson.id) ? "Completed" : "Mark complete"}
-              </button>
+              </Button>
             </div>
 
-            <p e:if={state.error} class="callout is-danger">{state.error}</p>
+            <Alert e:if={state.error} variant="danger" description={state.error} />
           </div>
 
           <section class="card lesson-notes" aria-label="Lesson notes">
@@ -141,38 +145,38 @@ function repliesTo(view: LiveView<Question>, questionId: string): Question[] {
           </section>
 
           <div class="lesson-pager row">
-            <a e:if={neighbor(state, lesson.id, -1)}
-               class="button is-ghost"
-               href={`/courses/${course.slug}/lessons/${neighbor(state, lesson.id, -1)!.id}`}>
+            <Button e:if={neighbor(state, lesson.id, -1)}
+                    variant="ghost"
+                    href={`/courses/${course.slug}/lessons/${neighbor(state, lesson.id, -1)!.id}`}>
               ← {neighbor(state, lesson.id, -1)!.title}
-            </a>
+            </Button>
             <span e:else></span>
-            <a e:if={neighbor(state, lesson.id, 1)}
-               class="button is-primary"
-               href={`/courses/${course.slug}/lessons/${neighbor(state, lesson.id, 1)!.id}`}>
+            <Button e:if={neighbor(state, lesson.id, 1)}
+                    variant="primary"
+                    href={`/courses/${course.slug}/lessons/${neighbor(state, lesson.id, 1)!.id}`}>
               Next: {neighbor(state, lesson.id, 1)!.title} →
-            </a>
+            </Button>
           </div>
 
           <section class="stack is-lg" id="questions">
             <div class="qa-head row">
               <h2>Questions</h2>
               <span class="qa-live row">
-                <span class="pill is-success"><span class="pill-dot"></span>Live</span>
+                <Badge variant="success" dot>Live</Badge>
                 {threads(questions).length} {threads(questions).length === 1 ? "question" : "questions"}
               </span>
             </div>
 
             <form class="qa-form stack is-sm" onsubmit={() => onAskSubmit(questions, draft, instructor)}>
-              <p e:if={draft.error} class="callout is-danger">{draft.error}</p>
+              <Alert e:if={draft.error} variant="danger" description={draft.error} />
               <label for="ask" class="hint">Stuck on something? Ask under the lesson and Iris will reply here.</label>
-              <textarea id="ask" value={draft.body} maxlength={MAX_QUESTION} placeholder="Ask a question about this lesson" required></textarea>
+              <Textarea value={draft.body} maxlength={MAX_QUESTION} attrs={{ id: "ask" }} placeholder="Ask a question about this lesson" required />
               <div class="cluster">
-                <button type="submit" class="is-primary">Post question</button>
+                <Button type="submit" variant="primary">Post question</Button>
               </div>
             </form>
 
-            <p e:if={threads(questions).length === 0} class="qa-empty">No questions yet. Be the first to ask.</p>
+            <Empty e:if={threads(questions).length === 0} variant="outline" description="No questions yet. Be the first to ask." />
 
             <div class="stack is-xl">
               <QuestionThread e:for={q of threads(questions)}
@@ -184,25 +188,27 @@ function repliesTo(view: LiveView<Question>, questionId: string): Question[] {
           </section>
         </div>
 
-        <aside class="card lesson-side">
-          <div class="card-head">
-            <h2><a href={`/courses/${course.slug}`}>{course.title}</a></h2>
-            <progress max={100} value={percent(doneCount(state), state.lessons.length)}></progress>
-            <span class="hint">{doneCount(state)} of {state.lessons.length} complete · {percent(doneCount(state), state.lessons.length)}%</span>
-          </div>
-          <nav class="side-lessons stack is-xs" aria-label="Lessons">
-            <a e:for={item of state.lessons}
-               class={["side-lesson", item.completed && "is-done", item.id === lesson.id && "is-current"]}
-               href={`/courses/${course.slug}/lessons/${item.id}`}
-               aria-current={item.id === lesson.id ? "page" : undefined}>
-              <span class="side-check">
-                <svg e:if={item.completed} viewBox="0 0 16 16" width="12" height="12" aria-label="Complete"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span e:else>{item.position}</span>
-              </span>
-              <span>{item.title}</span>
-              <span class="side-time">{formatClock(item.durationSeconds)}</span>
-            </a>
-          </nav>
+        <aside class="lesson-side">
+          <Card>
+            <CardHeader>
+              <CardTitle level={2}><a href={`/courses/${course.slug}`}>{course.title}</a></CardTitle>
+              <Progress value={percent(doneCount(state), state.lessons.length)} attrs={{ "aria-label": "Course progress" }} />
+              <span class="hint">{doneCount(state)} of {state.lessons.length} complete · {percent(doneCount(state), state.lessons.length)}%</span>
+            </CardHeader>
+            <nav class="side-lessons stack is-xs" aria-label="Lessons">
+              <a e:for={item of state.lessons}
+                 class={["side-lesson", item.completed && "is-done", item.id === lesson.id && "is-current"]}
+                 href={`/courses/${course.slug}/lessons/${item.id}`}
+                 aria-current={item.id === lesson.id ? "page" : undefined}>
+                <span class="side-check">
+                  <svg e:if={item.completed} viewBox="0 0 16 16" width="12" height="12" aria-label="Complete"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span e:else>{item.position}</span>
+                </span>
+                <span>{item.title}</span>
+                <span class="side-time">{formatClock(item.durationSeconds)}</span>
+              </a>
+            </nav>
+          </Card>
         </aside>
       </div>
     </div>
