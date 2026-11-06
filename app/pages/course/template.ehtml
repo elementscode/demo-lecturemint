@@ -4,6 +4,11 @@ import { Layout } from "#app/shared/templates/layout";
 import { CourseDetail, LessonItem } from "#app/shared/services/catalog";
 import { formatClock, formatPrice, formatRuntime, percent } from "#app/shared/format";
 import { buyCourse } from "./services";
+import { Alert } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent } from "@elements/ui/card";
+import { Progress } from "@elements/ui/progress";
 
 interface BuyState {
   busy: boolean;
@@ -43,8 +48,8 @@ function nextLesson(lessons: LessonItem[]): LessonItem | undefined {
           <img class="course-cover" src={course.coverUrl} alt={`Cover painting for ${course.title}`}>
           <div class="stack is-sm">
             <div class="cluster is-sm">
-              <span class="pill">{course.level}</span>
-              <span e:if={!course.published} class="pill is-warning">Draft</span>
+              <Badge variant="secondary">{course.level}</Badge>
+              <Badge e:if={!course.published} variant="warning">Draft</Badge>
             </div>
             <h1>{course.title}</h1>
             <p class="lede">{course.tagline}</p>
@@ -52,57 +57,65 @@ function nextLesson(lessons: LessonItem[]): LessonItem | undefined {
           </div>
         </div>
 
-        <aside class="card buy-card">
-          <div class="card-body stack">
-            <p e:if={justPurchased && course.owned} class="callout is-success">Payment received. The course is yours.</p>
+        <aside class="buy-card">
+          <Card>
+            <CardContent class="stack">
+              <Alert e:if={justPurchased && course.owned} variant="success" role="status" description="Payment received. The course is yours." />
 
-            <div e:if={course.owned || instructor} class="stack">
-              <p class="eyebrow">{instructor && !course.owned ? "Instructor preview" : "Your progress"}</p>
-              <div e:if={course.owned} class="stack is-xs">
-                <progress max={100} value={percent(course.completedCount, lessons.length)}></progress>
-                <span class="course-meta">{course.completedCount} of {lessons.length} lessons complete</span>
+              <div e:if={course.owned || instructor} class="stack">
+                <p class="eyebrow">{instructor && !course.owned ? "Instructor preview" : "Your progress"}</p>
+                <div e:if={course.owned} class="stack is-xs">
+                  <Progress value={percent(course.completedCount, lessons.length)} attrs={{ "aria-label": "Course progress" }} />
+                  <span class="course-meta">{course.completedCount} of {lessons.length} lessons complete</span>
+                </div>
+                <Button e:if={nextLesson(lessons)}
+                        variant="primary"
+                        size="lg"
+                        block
+                        href={`/courses/${course.slug}/lessons/${nextLesson(lessons)!.id}`}>
+                  {course.completedCount === 0 ? "Start the first lesson" : course.completedCount === lessons.length ? "Watch again" : "Continue learning"}
+                </Button>
+                <Button e:if={instructor} variant="ghost" block href={`/admin/courses/${course.id}`}>Edit course</Button>
               </div>
-              <a e:if={nextLesson(lessons)}
-                 class="button is-primary is-lg is-block"
-                 href={`/courses/${course.slug}/lessons/${nextLesson(lessons)!.id}`}>
-                {course.completedCount === 0 ? "Start the first lesson" : course.completedCount === lessons.length ? "Watch again" : "Continue learning"}
-              </a>
-              <a e:if={instructor} class="button is-ghost is-block" href={`/admin/courses/${course.id}`}>Edit course</a>
-            </div>
 
-            <div e:else class="stack">
-              <span class="buy-price">{formatPrice(course.priceCents)}</span>
-              <ul class="buy-list stack is-xs">
-                <li class="row">
-                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  {lessons.length} video lessons with written notes
-                </li>
-                <li class="row">
-                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  Ask the instructor under any lesson
-                </li>
-                <li class="row">
-                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  Yours to keep, rewatch any time
-                </li>
-              </ul>
+              <div e:else class="stack">
+                <span class="buy-price">{formatPrice(course.priceCents)}</span>
+                <ul class="buy-list stack is-xs">
+                  <li class="row">
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    {lessons.length} video lessons with written notes
+                  </li>
+                  <li class="row">
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Ask the instructor under any lesson
+                  </li>
+                  <li class="row">
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Yours to keep, rewatch any time
+                  </li>
+                </ul>
 
-              <p e:if={buy.error} class="callout is-danger" role="alert">{buy.error}</p>
+                <Alert e:if={buy.error} variant="danger" description={buy.error} />
 
-              <a e:if={!session.isLoggedIn()}
-                 class="button is-primary is-lg is-block"
-                 href={`/signin?next=${encodeURIComponent(`/courses/${course.slug}`)}`}>
-                Sign in to buy
-              </a>
-              <button e:else
-                      class={["is-primary is-lg is-block", buy.busy && "is-loading"]}
-                      disabled={buy.busy}
-                      onclick={() => onBuy(course.id, buy)}>
-                Buy course · {formatPrice(course.priceCents)}
-              </button>
-              <p class="hint">{testMode ? "Test mode: checkout runs inside the app, no card needed." : "Secure card payment by Stripe."}</p>
-            </div>
-          </div>
+                <Button e:if={!session.isLoggedIn()}
+                        variant="primary"
+                        size="lg"
+                        block
+                        href={`/signin?next=${encodeURIComponent(`/courses/${course.slug}`)}`}>
+                  Sign in to buy
+                </Button>
+                <Button e:else
+                        variant="primary"
+                        size="lg"
+                        block
+                        loading={buy.busy}
+                        onclick={() => onBuy(course.id, buy)}>
+                  Buy course · {formatPrice(course.priceCents)}
+                </Button>
+                <p class="hint">{testMode ? "Test mode: checkout runs inside the app, no card needed." : "Secure card payment by Stripe."}</p>
+              </div>
+            </CardContent>
+          </Card>
         </aside>
       </section>
 
