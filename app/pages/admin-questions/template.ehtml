@@ -4,6 +4,9 @@ import { Layout } from "#app/shared/templates/layout";
 import { StudioTabs } from "#app/shared/templates/studio-tabs";
 import { QuestionThread } from "#app/shared/templates/question-thread";
 import { Question } from "#app/shared/services/questions";
+import { Badge } from "@elements/ui/badge";
+import { Empty } from "@elements/ui/empty";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@elements/ui/tabs";
 
 export interface LessonRef {
   id: string;
@@ -17,9 +20,9 @@ function isAnswered(view: LiveView<Question>, questionId: string): boolean {
   return view.some((r) => r.parentId === questionId && r.fromInstructor);
 }
 
-function threads(view: LiveView<Question>, filter: { value: string }): Question[] {
+function threads(view: LiveView<Question>, filter: string): Question[] {
   return view
-    .filter((q) => !q.parentId && (filter.value === "all" || !isAnswered(view, q.id)))
+    .filter((q) => !q.parentId && (filter === "all" || !isAnswered(view, q.id)))
     .sort((a, b) => +b.createdAt - +a.createdAt);
 }
 
@@ -47,37 +50,33 @@ function lessonFor(lessons: LessonRef[], lessonId: string): LessonRef | undefine
           <p class="eyebrow">Studio</p>
           <h1>Student questions</h1>
         </div>
-        <span class="pill is-success"><span class="pill-dot"></span>Live</span>
+        <Badge variant="success" dot>Live</Badge>
       </div>
 
       <StudioTabs active="questions" openQuestions={openCount(questions)} />
 
-      <div class="inbox stack is-lg">
-        <div class="tabs">
-          <div class="tab-list" role="tablist">
-            <button role="tab" class={["tab", filter.value === "open" && "is-active"]} onclick={() => filter.value = "open"}>
-              Waiting for reply ({openCount(questions)})
-            </button>
-            <button role="tab" class={["tab", filter.value === "all" && "is-active"]} onclick={() => filter.value = "all"}>
-              All questions
-            </button>
-          </div>
-        </div>
+      <Tabs class="inbox" value={filter.value}>
+        <TabsList label="Questions">
+          <TabsTrigger value="open">Waiting for reply ({openCount(questions)})</TabsTrigger>
+          <TabsTrigger value="all">All questions</TabsTrigger>
+        </TabsList>
 
-        <div e:if={threads(questions, filter).length === 0} class="card inbox-empty">
-          {filter.value === "open" ? "All caught up. New questions appear here the moment they are asked." : "No questions yet."}
-        </div>
+        <TabsContent e:for={tab of ["open", "all"]} value={tab} class="stack is-lg">
+          <Empty e:if={threads(questions, tab).length === 0}
+                 variant="outline"
+                 description={tab === "open" ? "All caught up. New questions appear here the moment they are asked." : "No questions yet."} />
 
-        <article e:for={q of threads(questions, filter)} class="card inbox-item stack">
-          <div class="inbox-context" e:if={lessonFor(lessons, q.lessonId)}>
-            {lessonFor(lessons, q.lessonId)!.courseTitle} ·
-            <a href={`/courses/${lessonFor(lessons, q.lessonId)!.courseSlug}/lessons/${q.lessonId}#questions`}>
-              Lesson {lessonFor(lessons, q.lessonId)!.position}: {lessonFor(lessons, q.lessonId)!.title}
-            </a>
-          </div>
-          <QuestionThread question={q} replies={repliesTo(questions, q.id)} view={questions} instructor={true} />
-        </article>
-      </div>
+          <article e:for={q of threads(questions, tab)} class="card inbox-item stack">
+            <div class="inbox-context" e:if={lessonFor(lessons, q.lessonId)}>
+              {lessonFor(lessons, q.lessonId)!.courseTitle} ·
+              <a href={`/courses/${lessonFor(lessons, q.lessonId)!.courseSlug}/lessons/${q.lessonId}#questions`}>
+                Lesson {lessonFor(lessons, q.lessonId)!.position}: {lessonFor(lessons, q.lessonId)!.title}
+              </a>
+            </div>
+            <QuestionThread question={q} replies={repliesTo(questions, q.id)} view={questions} instructor={true} />
+          </article>
+        </TabsContent>
+      </Tabs>
     </div>
   </Layout>
 </html>
