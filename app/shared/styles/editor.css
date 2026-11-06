@@ -6,7 +6,6 @@
 }
 
 .editor-grid textarea.is-tall {
-  min-height: 14rem;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
@@ -80,7 +79,7 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   border-radius: var(--radius-md);
-  background: oklch(0.2 0.01 80);
+  background: var(--bg-inverse);
 }
 
 @media (max-width: 60rem) {

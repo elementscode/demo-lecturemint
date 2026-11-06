@@ -3,6 +3,13 @@ import { File, raw } from "@elements/app";
 import { marked } from "marked";
 import { Layout } from "#app/shared/templates/layout";
 import { formatClock } from "#app/shared/format";
+import { Alert } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent, CardFooter } from "@elements/ui/card";
+import { Field } from "@elements/ui/field";
+import { Input } from "@elements/ui/input";
+import { Textarea } from "@elements/ui/textarea";
 import { EditorLessonDetail, LessonForm, saveLesson, setDuration, uploadVideo } from "./services";
 
 interface EditorState {
@@ -13,7 +20,7 @@ interface EditorState {
 }
 
 interface VideoUpload {
-  file: File | undefined;
+  files: File[];
   busy: boolean;
   error: string;
 }
@@ -38,7 +45,7 @@ function onSave(state: EditorState, form: LessonForm) {
 }
 
 function onVideoSubmit(state: EditorState, video: VideoUpload) {
-  if (!video.file) {
+  if (!video.files[0]) {
     return;
   }
 
@@ -46,8 +53,8 @@ function onVideoSubmit(state: EditorState, video: VideoUpload) {
   video.error = "";
 
   try {
-    state.lesson = uploadVideo({ lessonId: state.lesson.id, file: video.file });
-    video.file = undefined;
+    state.lesson = uploadVideo({ lessonId: state.lesson.id, file: video.files[0] });
+    video.files = [];
   } catch (err: any) {
     video.error = err.message;
   }
@@ -68,7 +75,7 @@ function onLoadedMetadata(state: EditorState, player: HTMLVideoElement) {
   initial: EditorLessonDetail,
   private state: EditorState = { lesson: initial, saving: false, saved: false, error: "" },
   private form: LessonForm = { id: initial.id, title: initial.title, notes: initial.notes },
-  private video: VideoUpload = { file: undefined, busy: false, error: "" },
+  private video: VideoUpload = { files: [], busy: false, error: "" },
 )>
   <Layout title={`Edit ${state.lesson.title}`} active="admin">
     <div class="page-shell">
@@ -77,61 +84,60 @@ function onLoadedMetadata(state: EditorState, player: HTMLVideoElement) {
           <a class="editor-back" href={`/admin/courses/${state.lesson.courseId}`}>← {state.lesson.courseTitle}</a>
           <h1>{state.lesson.title}</h1>
         </div>
-        <span class="pill">Lesson {state.lesson.position} of {state.lesson.lessonCount}</span>
+        <Badge variant="secondary">Lesson {state.lesson.position} of {state.lesson.lessonCount}</Badge>
       </div>
 
       <div class="editor-grid">
-        <form class="card" onsubmit={() => onSave(state, form)}>
-          <div class="card-head"><h2 class="text-lg">Lesson</h2></div>
-          <div class="card-body stack">
-            <p e:if={state.error} class="callout is-danger" role="alert">{state.error}</p>
+        <form onsubmit={() => onSave(state, form)}>
+          <Card title="Lesson" level={2}>
+            <CardContent class="stack">
+              <Alert e:if={state.error} variant="danger" description={state.error} />
 
-            <div class="field">
-              <label for="title">Title</label>
-              <input id="title" value={form.title} required>
-            </div>
+              <Field label="Title">
+                <Input value={form.title} attrs={{ id: "title" }} required />
+              </Field>
 
-            <div class="field">
-              <label for="notes">Notes</label>
-              <div class="notes-panes">
-                <textarea id="notes" class="is-tall" value={form.notes} placeholder="## What you need&#10;&#10;- A size 12 round"></textarea>
-                <div class="editor-preview prose" aria-label="Preview">
-                  <div e:if={form.notes.trim()}>{raw(preview(form.notes))}</div>
-                  <p e:else class="hint">The preview shows here as you type.</p>
+              <Field label="Notes" description="Markdown. Students see these notes under the video.">
+                <div class="notes-panes">
+                  <Textarea value={form.notes} class="is-tall" rows={14} autosize={false} attrs={{ id: "notes" }} placeholder={"## What you need\n\n- A size 12 round"} />
+                  <div class="editor-preview prose" aria-label="Preview">
+                    <div e:if={form.notes.trim()}>{raw(preview(form.notes))}</div>
+                    <p e:else class="hint">The preview shows here as you type.</p>
+                  </div>
                 </div>
-              </div>
-              <p class="hint">Markdown. Students see these notes under the video.</p>
-            </div>
-          </div>
-          <div class="card-foot cluster">
-            <button type="submit" class={["is-primary", state.saving && "is-loading"]} disabled={state.saving}>Save lesson</button>
-            <span e:if={state.saved} class="editor-saved">Saved</span>
-          </div>
+              </Field>
+            </CardContent>
+            <CardFooter>
+              <Button type="submit" variant="primary" loading={state.saving}>Save lesson</Button>
+              <span e:if={state.saved} class="editor-saved">Saved</span>
+            </CardFooter>
+          </Card>
         </form>
 
-        <aside class="card">
-          <div class="card-head"><h2 class="text-lg">Video</h2></div>
-          <div class="card-body stack">
-            <video e:if={state.lesson.videoUrl}
-                   class="editor-video"
-                   src={state.lesson.videoUrl}
-                   controls
-                   playsinline
-                   preload="metadata"
-                   onloadedmetadata={(e) => onLoadedMetadata(state, e.target as HTMLVideoElement)}></video>
-            <div e:else class="editor-video center"><span class="hint">No video yet</span></div>
+        <aside>
+          <Card title="Video" level={2}>
+            <CardContent class="stack">
+              <video e:if={state.lesson.videoUrl}
+                     class="editor-video"
+                     src={state.lesson.videoUrl}
+                     controls
+                     playsinline
+                     preload="metadata"
+                     onloadedmetadata={(e) => onLoadedMetadata(state, e.target as HTMLVideoElement)}></video>
+              <div e:else class="editor-video center"><span class="hint">No video yet</span></div>
 
-            <span e:if={state.lesson.videoUrl} class="hint">Running time {formatClock(state.lesson.durationSeconds)}</span>
+              <span e:if={state.lesson.videoUrl} class="hint">Running time {formatClock(state.lesson.durationSeconds)}</span>
 
-            <form class="stack is-sm" onsubmit={() => onVideoSubmit(state, video)}>
-              <p e:if={video.error} class="callout is-danger">{video.error}</p>
-              <input type="file" accept="video/mp4,video/webm" value={video.file} aria-label="Lesson video">
-              <button type="submit" class={[video.busy && "is-loading"]} disabled={!video.file || video.busy}>
-                {state.lesson.videoUrl ? "Replace video" : "Upload video"}
-              </button>
-              <p class="hint">MP4 or WebM, up to 60 MB.</p>
-            </form>
-          </div>
+              <form class="stack is-sm" onsubmit={() => onVideoSubmit(state, video)}>
+                <Alert e:if={video.error} variant="danger" description={video.error} />
+                <Input type="file" files={video.files} attrs={{ accept: "video/mp4,video/webm", "aria-label": "Lesson video" }} />
+                <Button type="submit" loading={video.busy} disabled={!video.files[0]}>
+                  {state.lesson.videoUrl ? "Replace video" : "Upload video"}
+                </Button>
+                <p class="hint">MP4 or WebM, up to 60 MB.</p>
+              </form>
+            </CardContent>
+          </Card>
         </aside>
       </div>
     </div>
