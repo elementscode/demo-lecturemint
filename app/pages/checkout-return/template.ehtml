@@ -1,4 +1,5 @@
 import "./style.css";
+import { Button } from "@elements/ui/button";
 import { Layout } from "#app/shared/templates/layout";
 
 <html lang="en" class="page-checkout-return">
@@ -9,7 +10,7 @@ import { Layout } from "#app/shared/templates/layout";
         <h1>Your payment is processing</h1>
         <p class="lede">Some payment methods take a few minutes to confirm. The course unlocks as soon as Stripe tells us it has cleared.</p>
         <div class="cluster">
-          <a class="button is-primary" href="/">Back to courses</a>
+          <Button variant="primary" href="/">Back to courses</Button>
         </div>
       </div>
     </div>

@@ -3,6 +3,10 @@ import { redirect } from "@elements/app";
 import { Layout } from "#app/shared/templates/layout";
 import { formatPrice, formatRuntime } from "#app/shared/format";
 import { TestOrder, payTestPurchase } from "./services";
+import { Alert } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent } from "@elements/ui/card";
 
 interface PayState {
   busy: boolean;
@@ -32,44 +36,48 @@ function onPay(purchaseId: string, state: PayState) {
         <div class="stack is-xs">
           <div class="cluster is-sm">
             <p class="eyebrow">Checkout</p>
-            <span class="pill is-warning"><span class="pill-dot"></span>Test mode</span>
+            <Badge variant="warning" dot>Test mode</Badge>
           </div>
           <h1>Complete your purchase</h1>
         </div>
 
-        <section class="card checkout-card">
-          <div class="card-body stack is-lg">
-            <div class="checkout-item">
-              <img e:if={coverUrl} class="checkout-cover" src={coverUrl} alt={`Cover painting for ${order.title}`}>
-              <div class="stack is-xs checkout-item-text">
-                <strong class="checkout-title">{order.title}</strong>
-                <span class="checkout-meta">{order.lessonCount} lessons · {formatRuntime(order.totalSeconds)} of video</span>
+        <section aria-label="Order">
+          <Card class="checkout-card">
+            <CardContent class="stack is-lg">
+              <div class="checkout-item">
+                <img e:if={coverUrl} class="checkout-cover" src={coverUrl} alt={`Cover painting for ${order.title}`}>
+                <div class="stack is-xs checkout-item-text">
+                  <strong class="checkout-title">{order.title}</strong>
+                  <span class="checkout-meta">{order.lessonCount} lessons · {formatRuntime(order.totalSeconds)} of video</span>
+                </div>
+                <span class="checkout-price">{formatPrice(order.amountCents)}</span>
               </div>
-              <span class="checkout-price">{formatPrice(order.amountCents)}</span>
-            </div>
 
-            <dl class="checkout-totals stack is-xs">
-              <div class="row">
-                <dt>Subtotal</dt>
-                <dd>{formatPrice(order.amountCents)}</dd>
+              <dl class="checkout-totals stack is-xs">
+                <div class="row">
+                  <dt>Subtotal</dt>
+                  <dd>{formatPrice(order.amountCents)}</dd>
+                </div>
+                <div class="row is-total">
+                  <dt>Total due today</dt>
+                  <dd>{formatPrice(order.amountCents)}</dd>
+                </div>
+              </dl>
+
+              <Alert e:if={pay.error} variant="danger" description={pay.error} />
+
+              <div class="stack is-sm">
+                <Button variant="primary"
+                        size="lg"
+                        block
+                        loading={pay.busy}
+                        onclick={() => onPay(order.purchaseId, pay)}>
+                  Pay {formatPrice(order.amountCents)}
+                </Button>
+                <Button variant="ghost" block href={`/courses/${order.slug}`}>Cancel</Button>
               </div>
-              <div class="row is-total">
-                <dt>Total due today</dt>
-                <dd>{formatPrice(order.amountCents)}</dd>
-              </div>
-            </dl>
-
-            <p e:if={pay.error} class="callout is-danger" role="alert">{pay.error}</p>
-
-            <div class="stack is-sm">
-              <button class={["is-primary is-lg is-block", pay.busy && "is-loading"]}
-                      disabled={pay.busy}
-                      onclick={() => onPay(order.purchaseId, pay)}>
-                Pay {formatPrice(order.amountCents)}
-              </button>
-              <a class="button is-ghost is-block" href={`/courses/${order.slug}`}>Cancel</a>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </section>
 
         <p class="checkout-note">
