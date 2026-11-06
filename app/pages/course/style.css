@@ -35,7 +35,7 @@
 }
 
 .buy-price {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: var(--text-4xl);
   font-weight: var(--weight-semibold);
   line-height: 1;

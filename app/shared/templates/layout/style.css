@@ -18,7 +18,7 @@
 
 .site-brand {
   gap: var(--space-2);
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
   letter-spacing: -0.01em;
@@ -69,11 +69,6 @@
   max-width: var(--container-shell);
   margin-inline: auto;
   padding: var(--space-6) var(--container-padding);
-}
-
-h1, h2, h3, .display {
-  font-family: var(--font-display);
-  letter-spacing: -0.015em;
 }
 
 @media (max-width: 40rem) {

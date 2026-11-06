@@ -34,7 +34,7 @@
 }
 
 .checkout-title {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   line-height: 1.2;
