@@ -34,8 +34,6 @@ interface EditorState {
   saving: boolean;
   saved: boolean;
   error: string;
-  confirming: boolean;
-  pending: EditorLesson | undefined;
 }
 
 interface CoverUpload {
@@ -86,23 +84,15 @@ function onMove(state: EditorState, lessonId: string, step: number) {
   state.lessons = moveLesson(state.course.id, lessonId, step);
 }
 
-function onAskDelete(state: EditorState, lesson: EditorLesson) {
-  state.pending = lesson;
-  state.confirming = true;
-}
-
-function onDeleteLesson(state: EditorState) {
-  if (state.pending) {
-    state.lessons = deleteLesson(state.course.id, state.pending.id);
-    state.pending = undefined;
-  }
+function onDeleteLesson(state: EditorState, lesson: EditorLesson) {
+  state.lessons = deleteLesson(state.course.id, lesson.id);
 }
 
 <html lang="en" class="page-admin-course" (
   initial: CourseDetail,
   initialForm: CourseForm,
   initialLessons: EditorLesson[],
-  private state: EditorState = { course: initial, lessons: initialLessons, saving: false, saved: false, error: "", confirming: false, pending: undefined },
+  private state: EditorState = { course: initial, lessons: initialLessons, saving: false, saved: false, error: "" },
   private form: CourseForm = initialForm,
   private cover: CoverUpload = { files: [], busy: false, error: "" },
 )>
@@ -153,7 +143,7 @@ function onDeleteLesson(state: EditorState) {
                   <Textarea value={form.description} class="is-tall" rows={9} autosize={false} attrs={{ id: "description" }} />
                 </Field>
 
-                <Field orientation="horizontal" label="Published in the catalog" reserveError={false}>
+                <Field orientation="horizontal" label="Published in the catalog">
                   <Switch checked={form.published} />
                 </Field>
               </CardContent>
@@ -178,21 +168,17 @@ function onDeleteLesson(state: EditorState) {
                 <ButtonGroup label={`Lesson ${lesson.position}`}>
                   <Button size="xs" icon label="Move up" disabled={lesson.position === 1} onclick={() => onMove(state, lesson.id, -1)}><Icon name="arrow-up" /></Button>
                   <Button size="xs" icon label="Move down" disabled={lesson.position === state.lessons.length} onclick={() => onMove(state, lesson.id, 1)}><Icon name="arrow-down" /></Button>
-                  <Button size="xs" icon label="Delete lesson…" onclick={() => onAskDelete(state, lesson)}><Icon name="x" /></Button>
+                  <AlertDialog size="sm" title={`Delete "${lesson.title}"?`} description="Its questions and progress go with it.">
+                    <Button slot="trigger" size="xs" icon label="Delete lesson…"><Icon name="x" /></Button>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction variant="danger" onclick={() => onDeleteLesson(state, lesson)}>Delete</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialog>
                 </ButtonGroup>
               </div>
             </div>
             <Empty e:else variant="outline" description="No lessons yet. Add the first one to start filming." />
-
-            <AlertDialog open={state.confirming}
-                         size="sm"
-                         title={`Delete "${state.pending?.title ?? ""}"?`}
-                         description="Its questions and progress go with it.">
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction variant="danger" onclick={() => onDeleteLesson(state)}>Delete</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialog>
           </section>
         </div>
 
