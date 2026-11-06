@@ -16,8 +16,6 @@
     --accent-soft: var(--brand-50);
     --accent-ink: var(--white);
     --accent-edge: var(--brand-200);
-    --link-c: 0.1;
-    --link-h: 174;
 
     --font-heading: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, var(--font-serif);
   }
