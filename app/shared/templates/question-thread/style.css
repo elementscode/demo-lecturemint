@@ -4,9 +4,9 @@
   gap: var(--space-3);
 }
 
-.thread-avatar.is-instructor .avatar-fallback {
-  background: var(--accent);
-  color: var(--accent-ink);
+.thread-avatar.is-instructor {
+  --avatar-fallback-bg: var(--accent);
+  --avatar-fallback-ink: var(--accent-ink);
 }
 
 .thread-head {

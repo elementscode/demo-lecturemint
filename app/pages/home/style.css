@@ -58,9 +58,12 @@
   color: var(--ink-soft);
 }
 
+.instructor-avatar {
+  --avatar-fallback-bg: var(--accent-soft);
+  --avatar-fallback-ink: var(--accent-deep);
+}
+
 .instructor-avatar .avatar-fallback {
-  background: var(--accent-soft);
-  color: var(--accent-deep);
   font-family: var(--font-heading);
   font-weight: var(--weight-semibold);
 }
