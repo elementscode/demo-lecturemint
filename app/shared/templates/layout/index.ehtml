@@ -2,6 +2,7 @@ import "./style.css";
 import { redirect, session } from "@elements/app";
 import { signout } from "#app/shared/services/auth";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
+import { Button } from "@elements/ui/button";
 
 function onSignout() {
   signout();
@@ -31,8 +32,8 @@ function onSignout() {
             <a e:if={session.isLoggedIn() && session.get("role") === "instructor"}
                href="/admin" class={[active === "admin" && "is-active"]}>Studio</a>
             <span e:if={session.isLoggedIn()} class="site-user">{session.get("userName")}</span>
-            <button e:if={session.isLoggedIn()} class="is-ghost is-sm" onclick={() => onSignout()}>Sign out</button>
-            <a e:else class="button is-sm" href="/signin">Sign in</a>
+            <Button e:if={session.isLoggedIn()} variant="ghost" size="sm" onclick={() => onSignout()}>Sign out</Button>
+            <Button e:else size="sm" href="/signin">Sign in</Button>
           </nav>
         </div>
       </header>
