@@ -4,6 +4,8 @@
 
 > Lecturemint is a full-stack app built with Claude Code on Elements.
 
+Lecturemint uses the `calm` theme from @elements/ui.
+
 Courses sold by card, lesson videos with notes and progress, live lesson questions, and revenue and completion stats.
 
 [Run this app on your machine](https://elements.dev/demos/01a0f469-f275-7996-aabe-5ae0c9242bdc). Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want.
