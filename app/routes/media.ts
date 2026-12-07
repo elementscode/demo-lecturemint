@@ -1,4 +1,4 @@
-import { Request, Response, session, sql } from "@elements/app";
+import { Request, Response, session, db } from "@elements/app";
 import { canWatch } from "#app/shared/services/catalog";
 
 // Types we are willing to render on our own origin. Everything else goes out
@@ -20,12 +20,12 @@ interface MediaInfo {
  * the course, and a video answers byte ranges so the player can seek.
  */
 export default function serveMedia(req: Request, res: Response) {
-  let info = sql<MediaInfo>(`
+  let info = db.query<MediaInfo>`
     select m.id, m.contentType, m.hash, octet_length(m.data) as length,
            (select l.courseId from lessons l where l.videoMediaId = m.id limit 1) as lessonCourseId
       from media m
      where m.id = ${req.path.id}::uuid
-  `).firstOrThrow("media not found");
+  `.firstOrThrow("media not found");
 
   if (req.path.hash !== info.hash) {
     res.status(404);
@@ -49,7 +49,7 @@ export default function serveMedia(req: Request, res: Response) {
 
   let range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ""));
   if (!range || (!range[1] && !range[2])) {
-    return sql<{ data: Buffer }>(`select data from media where id = ${info.id}`).firstOrThrow().data;
+    return db.query<{ data: Buffer }>`select data from media where id = ${info.id}`.firstOrThrow().data;
   }
 
   let start = range[1] ? Number(range[1]) : Math.max(0, info.length - Number(range[2]));
@@ -65,7 +65,7 @@ export default function serveMedia(req: Request, res: Response) {
   res.setHeader("Content-Range", `bytes ${start}-${end}/${info.length}`);
 
   // Postgres substring is 1-based.
-  return sql<{ data: Buffer }>(`
+  return db.query<{ data: Buffer }>`
     select substring(data from ${start + 1} for ${end - start + 1}) as data from media where id = ${info.id}
-  `).firstOrThrow().data;
+  `.firstOrThrow().data;
 }

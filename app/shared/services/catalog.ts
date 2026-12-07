@@ -1,4 +1,4 @@
-import { sql } from "@elements/app";
+import { sql, db, Sql } from "@elements/app";
 import { marked } from "marked";
 import { SEED_ASSETS } from "#app/shared/seed-assets";
 
@@ -76,10 +76,10 @@ interface CourseRow {
   completedCount: number;
 }
 
-type Fragment = ReturnType<typeof sql.raw>;
+type Fragment = Sql;
 
 function selectCourses(userId: string | null, where: Fragment): CourseRow[] {
-  return sql<CourseRow>(`
+  return db.query<CourseRow>`
     select c.id, c.slug, c.title, c.tagline, c.level, c.priceCents, c.description,
            c.published, c.coverMediaId, m.hash as coverHash, c.coverAsset,
            (select count(*)::int from lessons l where l.courseId = c.id) as lessonCount,
@@ -92,7 +92,7 @@ function selectCourses(userId: string | null, where: Fragment): CourseRow[] {
       left join media m on m.id = c.coverMediaId
      where ${where}
      order by c.createdAt
-  `).all();
+  `.all();
 }
 
 function toDetail(row: CourseRow): CourseDetail {
@@ -114,34 +114,34 @@ function toDetail(row: CourseRow): CourseDetail {
 }
 
 export function listPublishedCourses(userId: string | null): CourseDetail[] {
-  return selectCourses(userId, sql.raw(`c.published`)).map(toDetail);
+  return selectCourses(userId, sql`c.published`).map(toDetail);
 }
 
 export function listAllCourses(): CourseDetail[] {
-  return selectCourses(null, sql.raw(`true`)).map(toDetail);
+  return selectCourses(null, sql`true`).map(toDetail);
 }
 
 export function findCourseBySlug(slug: string, userId: string | null): CourseDetail | undefined {
-  let row = selectCourses(userId, sql.raw(`c.slug = ${slug}`))[0];
+  let row = selectCourses(userId, sql`c.slug = ${slug}`)[0];
 
   return row && toDetail(row);
 }
 
 export function findCourseById(id: string): CourseDetail | undefined {
-  let row = selectCourses(null, sql.raw(`c.id = ${id}::uuid`))[0];
+  let row = selectCourses(null, sql`c.id = ${id}::uuid`)[0];
 
   return row && toDetail(row);
 }
 
 export function listLessons(courseId: string, userId: string | null): LessonItem[] {
-  return sql<LessonItem>(`
+  return db.query<LessonItem>`
     select l.id, l.position, l.title, l.durationSeconds,
            exists (select 1 from lessonProgress lp
                     where lp.lessonId = l.id and lp.userId = ${userId}::uuid) as completed
       from lessons l
      where l.courseId = ${courseId}
      order by l.position, l.createdAt
-  `).all();
+  `.all();
 }
 
 interface LessonRow {
@@ -158,7 +158,7 @@ interface LessonRow {
 }
 
 export function findLesson(courseId: string, lessonId: string, userId: string | null): LessonFull | undefined {
-  let row = sql<LessonRow>(`
+  let row = db.query<LessonRow>`
     select l.id, l.courseId, l.position, l.title, l.notes, l.durationSeconds,
            l.videoMediaId, m.hash as videoHash, l.videoAsset,
            exists (select 1 from lessonProgress lp
@@ -166,7 +166,7 @@ export function findLesson(courseId: string, lessonId: string, userId: string | 
       from lessons l
       left join media m on m.id = l.videoMediaId
      where l.id = ${lessonId}::uuid and l.courseId = ${courseId}::uuid
-  `).first();
+  `.first();
 
   if (!row) {
     return undefined;
@@ -191,11 +191,11 @@ export function canWatch(userId: string | null, courseId: string): boolean {
     return false;
   }
 
-  return !sql(`
+  return !db.query`
     select 1 from users u
      where u.id = ${userId}
        and (u.role = 'instructor'
             or exists (select 1 from purchases p
                         where p.userId = u.id and p.courseId = ${courseId} and p.status = 'paid'))
-  `).empty();
+  `.empty();
 }

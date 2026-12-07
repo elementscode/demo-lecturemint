@@ -1,4 +1,4 @@
-import { test, assert, equal, session, sql, AuthError, ForbiddenError } from "@elements/app";
+import { test, assert, equal, session, AuthError, ForbiddenError, db } from "@elements/app";
 import { makeFixture } from "#app/shared/fixtures";
 import { signin, signup } from "./auth";
 import { assetUrl, canWatch, findCourseBySlug, listLessons, listPublishedCourses } from "./catalog";
@@ -28,7 +28,7 @@ test("auth", () => {
 
   test("signup creates a student", () => {
     signup("New Painter", "new@test.dev", "longenough");
-    equal(sql<{ role: string }>(`select role from users where email = 'new@test.dev'`).firstOrThrow().role, "student");
+    equal(db.query<{ role: string }>`select role from users where email = 'new@test.dev'`.firstOrThrow().role, "student");
   });
 });
 
@@ -36,7 +36,7 @@ test("catalog", () => {
   let f = makeFixture();
 
   test("an owner sees ownership and progress", () => {
-    sql(`insert into lessonProgress (userId, lessonId) values (${f.studentId}, ${f.lessonIds[0]!})`);
+    db.query`insert into lessonProgress (userId, lessonId) values (${f.studentId}, ${f.lessonIds[0]!})`;
 
     let course = findCourseBySlug(f.slug, f.studentId)!;
     equal(course.owned, true);
@@ -49,7 +49,7 @@ test("catalog", () => {
   test("drafts stay out of the catalog", () => {
     let listed = () => listPublishedCourses(null).some((c) => c.id === f.courseId);
     equal(listed(), true);
-    sql(`update courses set published = false where id = ${f.courseId}`);
+    db.query`update courses set published = false where id = ${f.courseId}`;
     equal(listed(), false);
   });
 
@@ -87,9 +87,7 @@ test("questions", () => {
     session.login({ userId: f.instructorId, userName: "Teacher", role: "instructor" });
     ask("Shiny, but no puddles.", question.id);
 
-    let rows = sql<{ userName: string; fromInstructor: boolean }>(
-      `select userName, fromInstructor from questions where lessonId = ${lessonId} order by parentId is not null`,
-    ).all();
+    let rows = db.query<{ userName: string; fromInstructor: boolean }>`select userName, fromInstructor from questions where lessonId = ${lessonId} order by parentId is not null`.all();
     equal(rows, [
       { userName: "Owner", fromInstructor: false },
       { userName: "Teacher", fromInstructor: true },

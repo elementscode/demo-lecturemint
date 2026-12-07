@@ -1,4 +1,4 @@
-import { test, assert, equal, session, sql, ForbiddenError } from "@elements/app";
+import { test, assert, equal, session, ForbiddenError, db } from "@elements/app";
 import { makeFixture } from "#app/shared/fixtures";
 import { questions } from "#app/shared/services/questions";
 
@@ -10,7 +10,7 @@ test("the inbox can remove a question, other students cannot", () => {
   let q = questions.view({ lessonId }).insert({ body: "Spam?", parentId: null, createdAt: new Date() });
 
   session.login({ userId: f.otherId, userName: "Other", role: "student" });
-  let row = sql<any>(`select * from questions where id = ${q.id}`).firstOrThrow();
+  let row = db.query<any>`select * from questions where id = ${q.id}`.firstOrThrow();
 
   let threw = false;
   try {
@@ -24,5 +24,5 @@ test("the inbox can remove a question, other students cannot", () => {
 
   session.login({ userId: f.instructorId, userName: "Teacher", role: "instructor" });
   questions.view().delete(row);
-  equal(sql(`select 1 from questions where id = ${q.id}`).empty(), true);
+  equal(db.query`select 1 from questions where id = ${q.id}`.empty(), true);
 });

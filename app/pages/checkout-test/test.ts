@@ -1,4 +1,4 @@
-import { test, assert, equal, session, sql, NotFoundError } from "@elements/app";
+import { test, assert, equal, session, NotFoundError, db } from "@elements/app";
 import { makeFixture } from "#app/shared/fixtures";
 import { findCourseBySlug } from "#app/shared/services/catalog";
 import { buyCourse } from "#app/pages/course/services";
@@ -29,9 +29,9 @@ test("the test checkout", () => {
 
     equal(payTestPurchase(purchaseId), f.slug);
 
-    let paid = sql<{ status: string; stripeSessionId: string; paidAt: Date | null }>(`
+    let paid = db.query<{ status: string; stripeSessionId: string; paidAt: Date | null }>`
       select status::text, stripeSessionId, paidAt from purchases where id = ${purchaseId}
-    `).firstOrThrow();
+    `.firstOrThrow();
     equal(paid.status, "paid");
     equal(paid.stripeSessionId, `test_${purchaseId}`);
     assert(paid.paidAt !== null);

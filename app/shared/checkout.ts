@@ -1,4 +1,4 @@
-import { getAppUrl, sql } from "@elements/app";
+import { getAppUrl, db } from "@elements/app";
 import { stripe, testCheckout } from "#app/shared/stripe";
 import { ensureWebhook } from "#app/shared/stripe-webhook";
 
@@ -65,7 +65,7 @@ export async function fulfillCheckout(sessionId: string): Promise<string | undef
 export function recordPayment(sessionId: string, purchaseId: string, amountCents: number): string | undefined {
   // A second paid checkout for a course the buyer already owns stays
   // pending rather than breaking the one-paid-purchase index.
-  sql(`
+  db.query`
     update purchases
        set status = 'paid',
            paidAt = now(),
@@ -77,10 +77,10 @@ export function recordPayment(sessionId: string, purchaseId: string, amountCents
                         where owned.userId = purchases.userId
                           and owned.courseId = purchases.courseId
                           and owned.status = 'paid')
-  `);
+  `;
 
-  return sql<{ slug: string }>(`
+  return db.query<{ slug: string }>`
     select c.slug from purchases p join courses c on c.id = p.courseId
      where p.id = ${purchaseId}
-  `).first()?.slug;
+  `.first()?.slug;
 }

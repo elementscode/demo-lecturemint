@@ -1,4 +1,4 @@
-import { LiveTable, ForbiddenError, ValidationError, session, sql } from "@elements/app";
+import { LiveTable, ForbiddenError, ValidationError, session, db } from "@elements/app";
 import { canWatch } from "#app/shared/services/catalog";
 import { isInstructor } from "#app/shared/services/admin";
 
@@ -34,9 +34,7 @@ export let questions: LiveTable<Question> = new LiveTable<Question>({
       throw new ValidationError(`Keep it under ${MAX_QUESTION} characters.`);
     }
 
-    let lesson = sql<{ courseId: string }>(
-      `select courseId from lessons where id = ${item.lessonId!}::uuid`,
-    ).firstOrThrow("lesson not found");
+    let lesson = db.query<{ courseId: string }>`select courseId from lessons where id = ${item.lessonId!}::uuid`.firstOrThrow("lesson not found");
 
     let instructor = isInstructor(userId);
 
@@ -49,23 +47,23 @@ export let questions: LiveTable<Question> = new LiveTable<Question>({
         throw new ForbiddenError("Only the instructor replies to questions.");
       }
 
-      let parent = sql(`
+      let parent = db.query`
         select 1 from questions
          where id = ${item.parentId}::uuid and lessonId = ${item.lessonId!}::uuid and parentId is null
-      `);
+      `;
 
       if (parent.empty()) {
         throw new ValidationError("That question is gone.");
       }
     }
 
-    let name = sql<{ name: string }>(`select name from users where id = ${userId}`).firstOrThrow().name;
+    let name = db.query<{ name: string }>`select name from users where id = ${userId}`.firstOrThrow().name;
 
-    return sql<Question>(`
+    return db.query<Question>`
       insert into questions (id, lessonId, parentId, userId, userName, fromInstructor, body)
            values (${item.id}, ${item.lessonId!}, ${item.parentId ?? null}, ${userId}, ${name}, ${instructor}, ${body})
         returning *
-    `).firstOrThrow();
+    `.firstOrThrow();
   },
 
   update: () => {

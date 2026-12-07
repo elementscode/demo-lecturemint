@@ -1,7 +1,7 @@
-import { sql, session, ForbiddenError } from "@elements/app";
+import { session, ForbiddenError, db } from "@elements/app";
 
 export function isInstructor(userId: string): boolean {
-  return !sql(`select 1 from users where id = ${userId} and role = 'instructor'`).empty();
+  return !db.query`select 1 from users where id = ${userId} and role = 'instructor'`.empty();
 }
 
 export function isInstructorOrThrow() {

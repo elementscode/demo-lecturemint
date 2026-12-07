@@ -1,4 +1,4 @@
-import { File, sql, ValidationError } from "@elements/app";
+import { File, ValidationError, db } from "@elements/app";
 import { isInstructorOrThrow } from "#app/shared/services/admin";
 import { CourseDetail, findCourseById } from "#app/shared/services/catalog";
 import { storeMedia } from "#app/shared/services/uploads";
@@ -25,13 +25,13 @@ export interface EditorLesson {
 }
 
 export function editorLessons(courseId: string): EditorLesson[] {
-  return sql<EditorLesson>(`
+  return db.query<EditorLesson>`
     select id, position, title, durationSeconds,
            (videoMediaId is not null or videoAsset is not null) as hasVideo
       from lessons
      where courseId = ${courseId}
      order by position, createdAt
-  `).all();
+  `.all();
 }
 
 export function toForm(course: CourseDetail): CourseForm {
@@ -78,17 +78,17 @@ export function saveCourse(form: CourseForm): CourseDetail {
     throw new ValidationError("Pick a level.");
   }
 
-  let taken = !sql(`select 1 from courses where slug = ${slug} and id <> ${form.id}::uuid`).empty();
+  let taken = !db.query`select 1 from courses where slug = ${slug} and id <> ${form.id}::uuid`.empty();
 
   if (taken) {
     throw new ValidationError("Another course already uses that url.");
   }
 
-  if (form.published && sql(`select 1 from lessons where courseId = ${form.id}::uuid`).empty()) {
+  if (form.published && db.query`select 1 from lessons where courseId = ${form.id}::uuid`.empty()) {
     throw new ValidationError("Add at least one lesson before publishing.");
   }
 
-  sql(`
+  db.query`
     update courses
        set title = ${title},
            slug = ${slug},
@@ -98,7 +98,7 @@ export function saveCourse(form: CourseForm): CourseDetail {
            description = ${form.description},
            published = ${form.published}
      where id = ${form.id}::uuid
-  `);
+  `;
 
   return findCourseById(form.id)!;
 }
@@ -117,7 +117,7 @@ export function uploadCover(form: CoverForm): string {
   }
 
   let mediaId = storeMedia(form.file, "image");
-  sql(`update courses set coverMediaId = ${mediaId} where id = ${form.courseId}::uuid`);
+  db.query`update courses set coverMediaId = ${mediaId} where id = ${form.courseId}::uuid`;
 
   return findCourseById(form.courseId)!.coverUrl;
 }
@@ -126,12 +126,12 @@ export function uploadCover(form: CoverForm): string {
 export function addLesson(courseId: string): string {
   isInstructorOrThrow();
 
-  let lesson = sql<{ id: string }>(`
+  let lesson = db.query<{ id: string }>`
     insert into lessons (courseId, position, title)
          select ${courseId}::uuid, coalesce(max(position), 0) + 1, 'Untitled lesson'
            from lessons where courseId = ${courseId}::uuid
       returning id
-  `).firstOrThrow();
+  `.firstOrThrow();
 
   return `/admin/lessons/${lesson.id}`;
 }
@@ -157,17 +157,17 @@ export function moveLesson(courseId: string, lessonId: string, step: number): Ed
 export function deleteLesson(courseId: string, lessonId: string): EditorLesson[] {
   isInstructorOrThrow();
 
-  sql(`delete from lessons where id = ${lessonId}::uuid and courseId = ${courseId}::uuid`);
+  db.query`delete from lessons where id = ${lessonId}::uuid and courseId = ${courseId}::uuid`;
   renumber(courseId, editorLessons(courseId).map((l) => l.id));
 
   return editorLessons(courseId);
 }
 
 function renumber(courseId: string, ids: string[]) {
-  sql(`
+  db.query`
     update lessons l
        set position = o.ord
       from unnest(${ids}::uuid[]) with ordinality as o(id, ord)
      where l.id = o.id and l.courseId = ${courseId}::uuid
-  `);
+  `;
 }

@@ -1,4 +1,4 @@
-import { ForbiddenError, session, sql } from "@elements/app";
+import { ForbiddenError, session, db } from "@elements/app";
 import { recordPayment } from "#app/shared/checkout";
 import { testCheckout } from "#app/shared/stripe";
 
@@ -18,7 +18,7 @@ export interface TestOrder {
 export function findTestOrder(purchaseId: string): TestOrder | undefined {
   let userId = session.getOrThrow("userId");
 
-  return sql<TestOrder>(`
+  return db.query<TestOrder>`
     select p.id as purchaseId,
            p.status::text as status,
            p.amountCents,
@@ -32,7 +32,7 @@ export function findTestOrder(purchaseId: string): TestOrder | undefined {
       join courses c on c.id = p.courseId
      where p.id = ${purchaseId}::uuid
        and p.userId = ${userId}
-  `).first();
+  `.first();
 }
 
 /**
@@ -47,14 +47,14 @@ export function payTestPurchase(purchaseId: string): string {
   }
 
   let userId = session.getOrThrow("userId");
-  let purchase = sql<{ amountCents: number; slug: string }>(`
+  let purchase = db.query<{ amountCents: number; slug: string }>`
     select p.amountCents, c.slug
       from purchases p
       join courses c on c.id = p.courseId
      where p.id = ${purchaseId}::uuid
        and p.userId = ${userId}
        and p.status = 'pending'
-  `).firstOrThrow("purchase not found");
+  `.firstOrThrow("purchase not found");
 
   recordPayment(`test_${purchaseId}`, purchaseId, purchase.amountCents);
 

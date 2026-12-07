@@ -1,4 +1,4 @@
-import { File, sql, ValidationError } from "@elements/app";
+import { File, ValidationError, db } from "@elements/app";
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const VIDEO_TYPES = ["video/mp4", "video/webm"];
@@ -19,9 +19,9 @@ export function storeMedia(file: File, kind: "image" | "video"): string {
     throw new ValidationError(`That file is over ${Math.round(max / 1024 / 1024)} MB.`);
   }
 
-  return sql<{ id: string }>(`
+  return db.query<{ id: string }>`
     insert into media (name, contentType, size, data)
          values (${file.name}, ${file.contentType}, ${file.size}, ${file.data})
       returning id
-  `).firstOrThrow().id;
+  `.firstOrThrow().id;
 }

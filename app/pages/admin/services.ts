@@ -1,4 +1,4 @@
-import { sql } from "@elements/app";
+import { db } from "@elements/app";
 import { isInstructorOrThrow } from "#app/shared/services/admin";
 
 export interface CourseStats {
@@ -31,7 +31,7 @@ export interface RecentSale {
 }
 
 export function courseStats(): CourseStats[] {
-  return sql<CourseStats>(`
+  return db.query<CourseStats>`
     with lessonCounts as (
       select courseId, count(*)::int as n from lessons group by courseId
     ),
@@ -53,16 +53,16 @@ export function courseStats(): CourseStats[] {
       left join enrolled e on e.courseId = c.id
      group by c.id, lc.n
      order by c.createdAt
-  `).all();
+  `.all();
 }
 
 export function totals(courses: CourseStats[]): Totals {
-  let people = sql<{ students: number; openQuestions: number }>(`
+  let people = db.query<{ students: number; openQuestions: number }>`
     select (select count(distinct userId) from purchases where status = 'paid')::int as students,
            (select count(*) from questions q
              where q.parentId is null
                and not exists (select 1 from questions r where r.parentId = q.id and r.fromInstructor))::int as openQuestions
-  `).firstOrThrow();
+  `.firstOrThrow();
 
   let enrollments = courses.reduce((n, c) => n + c.students, 0);
   let weighted = courses.reduce((n, c) => n + c.avgCompletion * c.students, 0);
@@ -77,7 +77,7 @@ export function totals(courses: CourseStats[]): Totals {
 }
 
 export function recentSales(): RecentSale[] {
-  return sql<RecentSale>(`
+  return db.query<RecentSale>`
     select p.id, u.name as studentName, c.title as courseTitle, p.amountCents, p.paidAt
       from purchases p
       join users u on u.id = p.userId
@@ -85,7 +85,7 @@ export function recentSales(): RecentSale[] {
      where p.status = 'paid'
      order by p.paidAt desc
      limit 6
-  `).all();
+  `.all();
 }
 
 /** Creates a draft course and returns its editor url. */
@@ -94,11 +94,11 @@ export function createCourse(): string {
   isInstructorOrThrow();
 
   let slug = `new-course-${Date.now().toString(36)}`;
-  let course = sql<{ id: string }>(`
+  let course = db.query<{ id: string }>`
     insert into courses (slug, title, tagline, priceCents)
          values (${slug}, 'Untitled course', '', 4900)
       returning id
-  `).firstOrThrow();
+  `.firstOrThrow();
 
   return `/admin/courses/${course.id}`;
 }

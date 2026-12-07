@@ -1,4 +1,4 @@
-import { test, assert, equal, session, sql, ForbiddenError } from "@elements/app";
+import { test, assert, equal, session, ForbiddenError, db } from "@elements/app";
 import { makeFixture } from "#app/shared/fixtures";
 import { isInstructorOrThrow } from "#app/shared/services/admin";
 import { courseStats, totals } from "./services";
@@ -7,11 +7,11 @@ test("studio stats", () => {
   let before = totals(courseStats());
   let f = makeFixture();
 
-  sql(`insert into purchases (userId, courseId, amountCents, status) values (${f.otherId}, ${f.courseId}, 4900, 'pending')`);
-  sql(`
+  db.query`insert into purchases (userId, courseId, amountCents, status) values (${f.otherId}, ${f.courseId}, 4900, 'pending')`;
+  db.query`
     insert into lessonProgress (userId, lessonId)
     select ${f.studentId}::uuid, id from lessons where courseId = ${f.courseId}::uuid
-  `);
+  `;
 
   let course = courseStats().find((c) => c.id === f.courseId);
   equal(course!.students, 1);

@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Request, Response, session, sql } from "@elements/app";
+import { Request, Response, session, db } from "@elements/app";
 import { SEED_ASSETS } from "#app/shared/seed-assets";
 import { canWatch } from "#app/shared/services/catalog";
 
@@ -41,9 +41,9 @@ export default function serveSeedVideo(req: Request, res: Response) {
     return res.end();
   }
 
-  let lesson = sql<{ courseId: string }>(`
+  let lesson = db.query<{ courseId: string }>`
     select courseId from lessons where videoAsset = ${key} limit 1
-  `).first();
+  `.first();
 
   if (!lesson || !canWatch(session.get("userId") ?? null, lesson.courseId)) {
     res.status(403);

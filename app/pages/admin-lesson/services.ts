@@ -1,4 +1,4 @@
-import { File, sql, NotFoundError, ValidationError } from "@elements/app";
+import { File, NotFoundError, ValidationError, db } from "@elements/app";
 import { isInstructorOrThrow } from "#app/shared/services/admin";
 import { assetUrl } from "#app/shared/services/catalog";
 import { storeMedia } from "#app/shared/services/uploads";
@@ -22,7 +22,7 @@ export interface EditorLessonDetail {
 }
 
 export function loadLesson(id: string): EditorLessonDetail {
-  let row = sql<{
+  let row = db.query<{
     id: string;
     courseId: string;
     courseTitle: string;
@@ -34,7 +34,7 @@ export function loadLesson(id: string): EditorLessonDetail {
     videoMediaId: string | null;
     videoHash: string | null;
     videoAsset: string | null;
-  }>(`
+  }>`
     select l.id, l.courseId, c.title as courseTitle, l.position, l.title, l.notes, l.durationSeconds,
            (select count(*)::int from lessons x where x.courseId = l.courseId) as lessonCount,
            l.videoMediaId, m.hash as videoHash, l.videoAsset
@@ -42,7 +42,7 @@ export function loadLesson(id: string): EditorLessonDetail {
       join courses c on c.id = l.courseId
       left join media m on m.id = l.videoMediaId
      where l.id = ${id}::uuid
-  `).first();
+  `.first();
 
   if (!row) {
     throw new NotFoundError("lesson not found");
@@ -71,7 +71,7 @@ export function saveLesson(form: LessonForm): EditorLessonDetail {
     throw new ValidationError("Give the lesson a title.");
   }
 
-  sql(`update lessons set title = ${title}, notes = ${form.notes} where id = ${form.id}::uuid`);
+  db.query`update lessons set title = ${title}, notes = ${form.notes} where id = ${form.id}::uuid`;
 
   return loadLesson(form.id);
 }
@@ -92,7 +92,7 @@ export function uploadVideo(form: VideoForm): EditorLessonDetail {
   let mediaId = storeMedia(form.file, "video");
 
   // The duration is unknown until the browser reads the new file's metadata.
-  sql(`update lessons set videoMediaId = ${mediaId}, videoAsset = null, durationSeconds = 0 where id = ${form.lessonId}::uuid`);
+  db.query`update lessons set videoMediaId = ${mediaId}, videoAsset = null, durationSeconds = 0 where id = ${form.lessonId}::uuid`;
 
   return loadLesson(form.lessonId);
 }
@@ -105,6 +105,6 @@ export function setDuration(lessonId: string, seconds: number) {
   let rounded = Math.round(seconds);
 
   if (Number.isFinite(rounded) && rounded > 0) {
-    sql(`update lessons set durationSeconds = ${rounded} where id = ${lessonId}::uuid`);
+    db.query`update lessons set durationSeconds = ${rounded} where id = ${lessonId}::uuid`;
   }
 }
