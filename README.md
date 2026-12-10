@@ -1,12 +1,10 @@
 ![Online courses with card checkout, built by Claude Code on Elements: a lesson page with the lesson video of a bouquet being painted, the lesson title and a Mark complete button, and a sidebar with the course's progress and lesson list.](https://elements.dev/demos/01a0f469-f275-7996-aabe-5ae0c9242bdc/poster?v=62ae0e272091)
 
-# Online courses with card checkout, built by Claude Code on Elements
+# Build your own online course site
 
-> Lecturemint is a full-stack app built with Claude Code on Elements.
+This repo is an finished online course site, built by Claude Code on Elements. One command runs your own copy. Use the app as it is, or ask Claude Code for the changes you want.
 
-Courses sold by card, lesson videos with notes and progress, live lesson questions, and revenue and completion stats.
-
-Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want. The [demo page](https://elements.dev/demos/01a0f469-f275-7996-aabe-5ae0c9242bdc) has the prompt that built this app.
+Courses sold by card, lesson videos with notes and progress, live lesson questions, and revenue and completion stats. The [demo page](https://elements.dev/demos/01a0f469-f275-7996-aabe-5ae0c9242bdc) has the prompt that built this app. The source is MIT licensed.
 
 ## Run it on your machine
 
